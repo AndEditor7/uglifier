@@ -1,6 +1,6 @@
 package com.andeditor.uglifier.client;
 
-import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableSet;
 import com.mojang.blaze3d.platform.NativeImage;
 import eu.midnightdust.lib.config.MidnightConfig;
 import it.unimi.dsi.fastutil.ints.Int2IntFunction;
@@ -9,8 +9,10 @@ import net.fabricmc.api.ClientModInitializer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-import java.util.Random;
+import java.util.*;
 import java.util.random.RandomGenerator;
 
 import static com.andeditor.uglifier.client.UglifierConfig.*;
@@ -19,38 +21,36 @@ import static com.andeditor.uglifier.client.UglifierConfig.*;
 public class UglifierMod implements ClientModInitializer {
 
     public static final String ID = "uglifier";
+    private static final Logger log = LoggerFactory.getLogger(UglifierMod.class);
 
     static {
-        var b = new ImmutableList.Builder<String>();
-        b.add("world_list/", "world_lists/", "widget/", "widgets/");
-        b.add("transferable_list/", "transferable_lists/", "tooltip/", "tooltips/");
-        b.add("toast/", "toasts/", "statistics/", "statistic/", "realm_status/");
-        b.add("spectator/", "social_interactions/", "social_interaction/");
-        b.add("server_list/", "server_lists/", "recipe_book/", "recipe_books/");
-        b.add("popup/", "popups/", "player_list/", "player_lists/");
-        b.add("pending_invite/", "pending_invites/", "notification/", "notifications/");
-        b.add("icon/", "icons/", "hud/", "gamemode_switcher/", "gamemode_switchers/");
-        b.add("dialog/", "dialogs/", "container/", "containers/");
-        b.add("boss_bar/", "boss_bars/", "advancements/", "advancement/");
-        b.add("hanging_signs/", "hanging_sign/", "sprites/", "sprite/");
-        b.add("title/", "titles/", "presets/", "preset/");
-        b.add("realms/", "realm/", "gui/", "guis/", "textures/gui");
-        BLOCKED_PREFIXES = b.build();
+        var b = ImmutableSet.<String>builder();
+        b.add("entity/");
+        b.add("entities/");
+        b.add("item/");
+        b.add("items/");
+        b.add("block/");
+        b.add("blocks/");
+        WHITELIST_PREFIXES = b.build();
     }
 
     @Override
     public void onInitializeClient() {
-        MidnightConfig.init(ID, UglifierConfig.class);
+        MidnightConfig.register(ID, UglifierConfig.class);
     }
 
-    private static final ImmutableList<String> BLOCKED_PREFIXES;
+    private static final ImmutableSet<String> WHITELIST_PREFIXES;
+    private static final Set<String> set = Collections.synchronizedSet(new HashSet<>());
 
     public static boolean shouldUglifySprite(Identifier location) {
         if (!gui) {
             String path = location.getPath();
-            for (String prefix : BLOCKED_PREFIXES) {
-                if (path.startsWith(prefix)) return false;
+            var index = path.indexOf('/');
+            if (index != -1) {
+                var folder = path.substring(0, index + 1);
+                return WHITELIST_PREFIXES.contains(folder);
             }
+            return true;
         }
         return true; // Just apply all sprite textures
     }

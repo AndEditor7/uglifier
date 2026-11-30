@@ -24,8 +24,9 @@
     }
   ],
   "depends": {
-    "midnightlib": ">=1.9.2",
-    "fabricloader": ">=${loader_version}",
-    "minecraft": ">=1.21.11 <=1.22"
+    "midnightlib": ">=1.10.0",
+    "fabricloader": ">=0.20.0",
+    "fabric-api": "*",
+    "minecraft": "~26.3"
   }
 }
